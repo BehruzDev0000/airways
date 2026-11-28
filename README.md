@@ -2,6 +2,8 @@
 
 A NestJS REST API for managing airports, aircraft, flights, seats and tickets. It uses PostgreSQL through Sequelize. Swagger describes the endpoints and how to authenticate.
 
+The API also has modules for users, staff, hotels and hotel bookings, car rentals, loyalty programs, reviews and news. Each domain module lives under `src/`. Protected routes use bearer tokens and apply role checks where required.
+
 ## Run locally
 
 1. Install Node.js 22 and start a local PostgreSQL instance. Create an empty database and a local user with permission to create tables.
