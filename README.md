@@ -30,16 +30,15 @@ Open Swagger at [localhost:3000](http://localhost:3000). API routes use the `/ap
 
 - Sign in with a fixture account in Swagger. Use **Authorize** to set its bearer token.
 - Try `GET /api/v1/flights` or `GET /api/v1/flights/search`. The search accepts `departureAirport` and `arrivalAirport` as IDs or airport codes.
-- To check ticket creation, use a development fixture with a flight, a seat on the assigned aircraft, a matching class and a user with enough balance. Submit a ticket in Swagger, then submit a second one for the same flight and seat. Expect the second request to report that the seat is already booked.
+- To check ticket creation, sign in as an admin or superadmin and use a development fixture with a flight, a seat on the assigned aircraft, a matching class and a user with enough balance. Submit a ticket in Swagger, then submit a second one for the same flight and seat. Expect the second request to report that the seat is already booked.
 
-The sequential duplicate-seat check is implemented in [TicketsService](src/tickets/tickets.service.ts). Concurrent requests need a database-level guarantee and a dedicated integration test before the API can claim protection against double booking.
+[TicketsService](src/tickets/tickets.service.ts) locks the destination flight row while creating or reassigning a ticket. A purchase writes the ticket, balance and transaction record in one PostgreSQL transaction.
 
 ## Build and tests
 
 ```sh
 npm run build
-npm test
-npm run test:e2e
+npm run test:e2e -- --runInBand
 ```
 
-Use a dedicated test database for checks that start the application.
+For the [booking integration test](test/tickets.e2e-spec.ts), point the database settings at a disposable PostgreSQL database with a name ending in `_test`. The test creates its own fixtures and checks that two simultaneous requests for one seat produce a single ticket and a single charge.
