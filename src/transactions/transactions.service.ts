@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import type { Transaction as DatabaseTransaction } from 'sequelize';
 import { Transaction } from './entities/transaction.entity';
 
 interface RecordTransactionOptions {
@@ -14,7 +15,7 @@ interface RecordTransactionOptions {
 export class TransactionsService {
   constructor(@InjectModel(Transaction) private readonly transactionModel: typeof Transaction) {}
 
-  async recordTransaction(options: RecordTransactionOptions) {
+  async recordTransaction(options: RecordTransactionOptions, transaction?: DatabaseTransaction) {
     const { userId, amount, type, description, createdAt } = options;
     return this.transactionModel.create({
       userId,
@@ -22,7 +23,7 @@ export class TransactionsService {
       type,
       description,
       createdAt: createdAt ?? new Date(),
-    });
+    }, { transaction });
   }
 
   async findByUser(userId: number) {
