@@ -1,50 +1,46 @@
-# Airways API
+# Airways Booking API
 
-Backend for the UzAirways platform: flights, tickets, seats, airports, planes, hotels, car rentals, news, reviews and loyalty programs. Built with NestJS 11, Sequelize and PostgreSQL.
+A NestJS REST API for managing airports, aircraft, flights, seats and tickets. It uses PostgreSQL through Sequelize. Swagger describes the endpoints and how to authenticate.
 
-## Requirements
+The API also has modules for users, staff, hotels and hotel bookings, car rentals, loyalty programs, reviews and news. Each domain module lives under `src/`. Protected routes use bearer tokens and apply role checks where required.
 
-- Node.js 22
-- PostgreSQL
+## Run locally
 
-## Setup
+1. Install Node.js 22 and start a local PostgreSQL instance. Create an empty database and a local user with permission to create tables.
+2. Create an `.env` file in the repository root. Set these values to match your local database.
 
-```bash
-npm ci
-cp .env.example .env   # if you have none, create .env with the variables below
-npm run start:dev
+   ```dotenv
+   NODE_ENV=development
+   PORT=3000
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_USER=airways
+   DB_PASS=replace-with-your-local-password
+   DB_NAME=airways
+   ```
+
+3. Install dependencies and start the API.
+
+   ```sh
+   npm ci
+   npm run start:dev
+   ```
+
+Open Swagger at [localhost:3000](http://localhost:3000). API routes use the `/api/v1` prefix. The development configuration synchronizes models with PostgreSQL on startup. Use a dedicated local database.
+
+## Try the API
+
+- Sign in with a fixture account in Swagger. Use **Authorize** to set its bearer token.
+- Try `GET /api/v1/flights` or `GET /api/v1/flights/search`. The search accepts `departureAirport` and `arrivalAirport` as IDs or airport codes.
+- To check ticket creation, sign in as an admin or superadmin and use a development fixture with a flight, a seat on the assigned aircraft, a matching class and a user with enough balance. Submit a ticket in Swagger, then submit a second one for the same flight and seat. Expect the second request to report that the seat is already booked.
+
+[TicketsService](src/tickets/tickets.service.ts) locks the destination flight row while creating or reassigning a ticket. A purchase writes the ticket, balance and transaction record in one PostgreSQL transaction.
+
+## Build and tests
+
+```sh
+npm run build
+npm run test:e2e -- --runInBand
 ```
 
-The API listens on `PORT` (default `3000`) under the prefix `/api/v1`. Swagger UI is served at the root: `http://localhost:3000`.
-
-## Environment variables
-
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | HTTP port, default 3000 |
-| `NODE_ENV` | Environment name |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | PostgreSQL connection |
-| `JWT_SECRET`, `JWT_ACCESS_EXPIRES` | Access token signing and lifetime |
-| `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES` | Refresh token signing and lifetime |
-| `PASSWORD_SALT_ROUNDS` | bcrypt cost for password hashes |
-| `SUPERADMIN_NAME`, `SUPERADMIN_USERNAME`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PHONE`, `SUPERADMIN_PASSWORD` | First superadmin account |
-| `REQUEST_LOGS` | Set to `true` to log every request (morgan) |
-
-## Modules
-
-`auth`, `admins`, `workers`, `users`, `companies`, `countries`, `cities`, `airports`, `planes`, `classes`, `seats`, `flights`, `tickets`, `hotels`, `hotel-bookings`, `cars`, `car-rentals`, `loyalty-programs`, `reviews`, `news`. Each lives in `src/<module>` with its controller, service, DTOs and entity. Routes need a JWT and a role (`superadmin`, `admin`, `worker`, `user`).
-
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run start:dev` | Run with file watching |
-| `npm run build` | Compile to `dist/` |
-| `npm run start:prod` | Run the compiled build |
-| `npm test` | Unit tests (Jest) |
-| `npm run test:e2e` | End-to-end tests |
-| `npm run lint` | ESLint (auto-fixes) |
-
-## Deploy
-
-Pushes to `main` run the `check` job (install, build, test) in `.github/workflows/main.yml`. When it passes, the `deploy` job connects over SSH, pulls, builds and restarts the server with pm2. It needs the repository secrets `HOST`, `USERNAME` and `SSH_PRIVATE_KEY`.
+For the [booking integration test](test/tickets.e2e-spec.ts), point the database settings at a disposable PostgreSQL database with a name ending in `_test`. The test creates its own fixtures and checks that two simultaneous requests for one seat produce a single ticket and a single charge.
